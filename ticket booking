@@ -1,0 +1,129 @@
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+#define SEATS 10
+#define TIME_LIMIT 30  
+
+int seatStatus[SEATS];          
+char seatName[SEATS][30];       
+time_t seatLock[SEATS];         
+char seatDate[SEATS][30];       
+
+
+void initSeats() {
+    for (int i = 0; i < SEATS; i++) {
+        seatStatus[i] = 0;
+        strcpy(seatName[i], "-");
+        strcpy(seatDate[i], "-");
+    }
+}
+
+
+void showSeats() {
+    char buf[30];
+    printf("\n--- Seat Status ---\n");
+    for (int i = 0; i < SEATS; i++) {
+        if (seatStatus[i] == 0) {
+            printf("Seat %d: Free\n", i+1);
+        } else if (seatStatus[i] == 1) {
+            strftime(buf, sizeof(buf), "%d-%m-%Y %H:%M:%S", localtime(&seatLock[i]));
+            printf("Seat %d: Locked by %s at %s\n", i+1, seatName[i], buf);
+        } else {
+            printf("Seat %d: Booked by %s (Date: %s)\n", i+1, seatName[i], seatDate[i]);
+        }
+    }
+}
+
+
+void checkTimeout() {
+    time_t now = time(NULL);
+    for (int i = 0; i < SEATS; i++) {
+        if (seatStatus[i] == 1 && difftime(now, seatLock[i]) > TIME_LIMIT) {
+            printf("⏳ Seat %d lock expired. Released!\n", i+1);
+            seatStatus[i] = 0;
+            strcpy(seatName[i], "-");
+        }
+    }
+}
+
+
+void lockSeats() {
+    int n, num;
+    char name[30];
+
+    printf("Enter your name: ");
+    scanf("%s", name);
+
+    printf("How many seats to lock? ");
+    scanf("%d", &n);
+
+    for (int i = 0; i < n; i++) {
+        printf("Enter seat number (1-%d): ", SEATS);
+        scanf("%d", &num);
+
+        if (num < 1 || num > SEATS) {
+            printf("❌ Invalid seat number!\n");
+            continue;
+        }
+        if (seatStatus[num-1] == 0) {
+            seatStatus[num-1] = 1;
+            strcpy(seatName[num-1], name);
+            seatLock[num-1] = time(NULL);
+            printf("✅ Seat %d locked.\n", num);
+        } else {
+            printf("❌ Seat %d not free!\n", num);
+        }
+    }
+    printf("⚠ Confirm within %d seconds!\n", TIME_LIMIT);
+}
+
+
+void confirmSeats() {
+    int n, num;
+    time_t now;
+
+    printf("How many seats to confirm? ");
+    scanf("%d", &n);
+
+    for (int i = 0; i < n; i++) {
+        printf("Enter seat number to confirm: ");
+        scanf("%d", &num);
+
+        if (num < 1 || num > SEATS) {
+            printf("❌ Invalid seat number!\n");
+            continue;
+        }
+        if (seatStatus[num-1] == 1) {
+            seatStatus[num-1] = 2;
+            now = time(NULL);
+            strftime(seatDate[num-1], sizeof(seatDate[num-1]), "%d-%m-%Y %H:%M:%S", localtime(&now));
+            printf("🎉 Seat %d booked by %s at %s\n", num, seatName[num-1], seatDate[num-1]);
+        } else {
+            printf("❌ Seat %d not locked!\n", num);
+        }
+    }
+}
+
+void main() {
+    int choice;
+    initSeats();
+
+    while (1) {
+        checkTimeout();
+        printf("\n--- Ticket Menu ---\n");
+        printf("1. Show Seats\n");
+        printf("2. Lock Seats\n");
+        printf("3. Confirm Seats\n");
+        printf("4. Exit\n");
+        printf("Enter choice: ");
+        scanf("%d", &choice);
+
+        if (choice == 1) showSeats();
+        else if (choice == 2) lockSeats();
+        else if (choice == 3) confirmSeats();
+        else if (choice == 4) break;
+        else printf("Invalid choice!\n");
+    }
+
+}
